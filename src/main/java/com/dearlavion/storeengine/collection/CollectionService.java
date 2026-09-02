@@ -18,9 +18,12 @@ public class CollectionService {
     private final SavedKitRepository repository;
     private final CollectionMapper mapper;
 
-    /** The caller's saved kits, newest first. */
+    /** The caller's saved kits, newest first, every one in the nested shape — see
+     *  CollectionMapper.normalise. */
     public List<SavedKit> listForUser(String userId) {
-        return repository.findByUserIdOrderBySavedAtDesc(userId);
+        List<SavedKit> kits = repository.findByUserIdOrderBySavedAtDesc(userId);
+        kits.forEach(kit -> mapper.normalise(kit.getKit()));
+        return kits;
     }
 
     public SavedKit save(String userId, String name, BuiltKitRequest kitDto) {
@@ -32,7 +35,9 @@ public class CollectionService {
         savedKit.setName(cleanName);
         savedKit.setKit(mapper.toBuiltKit(kitDto));
         savedKit.setSavedAt(Instant.now());
-        return repository.save(savedKit);
+        SavedKit created = repository.save(savedKit);
+        mapper.normalise(created.getKit());
+        return created;
     }
 
     /** Mongo's `_id` uniqueness is always collection-wide, not scopable to `{_id, userId}` — a
@@ -62,7 +67,9 @@ public class CollectionService {
         if (patch.items() != null) {
             kit.getKit().setItems(mapper.toKitItems(patch.items()));
         }
-        return repository.save(kit);
+        SavedKit updated = repository.save(kit);
+        mapper.normalise(updated.getKit());
+        return updated;
     }
 
     public void delete(String userId, String id) {
