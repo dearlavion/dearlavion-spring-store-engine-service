@@ -1,4 +1,4 @@
-# dearlavion-spring-store-engine-v2
+# dearlavion-spring-store-engine-service
 
 Spring Boot (Java 21) port of `dearlavion-store-engine` (NestJS + Mongoose). Same API contract,
 same MongoDB collections/field names, same auth-delegation model — a mechanical, like-for-like
@@ -227,14 +227,14 @@ run them.
 
 ## Homelab deployment
 
-**Actions → Homelab DEV → Run workflow** builds `ghcr.io/dearlavion/dearlavion-spring-store-engine-v2:homelab`
+**Actions → Homelab DEV → Run workflow** builds `ghcr.io/dearlavion/dearlavion-spring-store-engine-service:homelab`
 and asks `dearlavion-homelab` to deploy it. Setup, settings and deploy order are in that repo's
 `docs/travel-besty.md`. There the username allowlist is empty, so admins come from auth roles only.
 
 ## Running locally
 
 ```bash
-export MONGODB_URI=mongodb://localhost:27017/dearlavion-spring-store-engine-v2-dev
+export MONGODB_URI=mongodb://localhost:27017/dearlavion-spring-store-engine-service-dev
 export AUTH_SERVER_URL=http://localhost:9081   # or :9082 for auth-service-v3
 mvn spring-boot:run
 ```
@@ -252,7 +252,7 @@ Swagger UI at `/swagger-ui/index.html`.
 | Var | Default |
 |---|---|
 | `PORT` | 4010 |
-| `MONGODB_URI` | `mongodb://localhost:27017/dearlavion-spring-store-engine-v2-dev` |
+| `MONGODB_URI` | `mongodb://localhost:27017/dearlavion-spring-store-engine-service-dev` |
 | `AUTH_SERVER_URL` | `http://localhost:9081` |
 | `EXPECTED_CUSTOMER` | *(empty)* |
 | `ADMIN_USERNAMES` | `admin` |

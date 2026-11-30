@@ -36,7 +36,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  IMAGE: ghcr.io/dearlavion/dearlavion-spring-store-engine-v2
+  IMAGE: ghcr.io/dearlavion/dearlavion-spring-store-engine-service
 
 jobs:
   build-and-trigger:

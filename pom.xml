@@ -12,9 +12,9 @@
   </parent>
 
   <groupId>com.dearlavion</groupId>
-  <artifactId>dearlavion-spring-store-engine-v2</artifactId>
+  <artifactId>dearlavion-spring-store-engine-service</artifactId>
   <version>1.0.0</version>
-  <name>dearlavion-spring-store-engine-v2</name>
+  <name>dearlavion-spring-store-engine-service</name>
   <description>Store, survey, and cart backend for the Travel Kit (Spring Boot port of dearlavion-store-engine)</description>
 
   <properties>
