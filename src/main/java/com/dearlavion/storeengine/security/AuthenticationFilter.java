@@ -38,7 +38,8 @@ import java.util.stream.Collectors;
  *   <li>Valid token → SecurityContext gets an {@link AuthenticatedUser} principal, always with
  *       ROLE_USER, plus ROLE_ADMIN when role ∈ {ADMIN,STAFF} OR username is in the
  *       ADMIN_USERNAMES allowlist (AdminGuard's OR logic — the allowlist is a bootstrap escape
- *       hatch, not the primary signal).</li>
+ *       hatch, not the primary signal). Admins also get a PERM_* authority per permission, which
+ *       {@link com.dearlavion.storeengine.config.SecurityConfig} requires per request method.</li>
  * </ul>
  */
 @Component
@@ -84,19 +85,30 @@ public class AuthenticationFilter extends OncePerRequestFilter {
                 verification.getCustomer()
         );
 
-        boolean isAdmin = (user.role() != null && ADMIN_ROLES.contains(user.role()))
-                || adminUsernames().contains(user.username());
+        boolean allowlisted = adminUsernames().contains(user.username());
+        boolean isAdmin = (user.role() != null && ADMIN_ROLES.contains(user.role())) || allowlisted;
 
         List<GrantedAuthority> authorities = new ArrayList<>();
         authorities.add(new SimpleGrantedAuthority("ROLE_USER"));
         if (isAdmin) {
             authorities.add(new SimpleGrantedAuthority("ROLE_ADMIN"));
+            adminAuthorities(verification.getPermissions(), allowlisted)
+                    .forEach(permission -> authorities.add(new SimpleGrantedAuthority(permission)));
         }
 
         var auth = new UsernamePasswordAuthenticationToken(user, null, authorities);
         SecurityContextHolder.getContext().setAuthentication(auth);
 
         filterChain.doFilter(request, response);
+    }
+
+    /** What an admin may do. The allowlist (bootstrap escape hatch) and an auth-service too old to
+     * send permissions both mean everything; otherwise exactly what auth-service lists. */
+    private static List<String> adminAuthorities(List<String> granted, boolean allowlisted) {
+        if (allowlisted || granted == null) return AdminPermissions.ALL;
+        return AdminPermissions.ALL.stream()
+                .filter(authority -> granted.contains(authority.substring("PERM_".length())))
+                .toList();
     }
 
     private Set<String> adminUsernames() {

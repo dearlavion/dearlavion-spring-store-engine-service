@@ -1,5 +1,6 @@
 package com.dearlavion.storeengine.config;
 
+import com.dearlavion.storeengine.security.AdminPermissions;
 import com.dearlavion.storeengine.security.AuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -64,7 +65,13 @@ public class SecurityConfig {
                                 "/stats/top-selling"
                         ).permitAll()
                         .requestMatchers(HttpMethod.POST, "/survey/recommendations", "/newsletter/subscribe").permitAll()
-                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        // Admin routes need the permission for the request method (only admins hold
+                        // these), so a read-only admin can look but not change anything.
+                        .requestMatchers(HttpMethod.GET, "/admin/**").hasAuthority(AdminPermissions.READ)
+                        .requestMatchers(HttpMethod.HEAD, "/admin/**").hasAuthority(AdminPermissions.READ)
+                        .requestMatchers(HttpMethod.POST, "/admin/**").hasAuthority(AdminPermissions.CREATE)
+                        .requestMatchers(HttpMethod.DELETE, "/admin/**").hasAuthority(AdminPermissions.DELETE)
+                        .requestMatchers("/admin/**").hasAuthority(AdminPermissions.UPDATE)
                         // surveys, cart, orders, profile, shipping-details, kits — AuthGuard only in NestJS.
                         .anyRequest().authenticated()
                 )

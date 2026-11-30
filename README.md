@@ -5,12 +5,10 @@ same MongoDB collections/field names, same auth-delegation model — a mechanica
 port, not a redesign. Backend for the **Travel Kit** storefront: the free packing-list survey, the
 product catalog, cart/checkout, orders, and the admin dashboard.
 
-Runs **alongside** the NestJS v1 service on a **new port (4010)**. Both point at the same MongoDB
-deployment once cut over; during development this service uses its own local/dev database so
-iterative admin-write testing never touches shared data. Nothing is wired into the live frontend or
-`payment-service` yet — the port is complete and verified, but the actual cutover (flipping
-`environment.dev.ts`'s `apiUrl` and payment-service's `STORE_ENGINE_URL`) is a separate, explicit
-step.
+Runs on port **4010** and can run alongside the NestJS v1 service. The homelab deployment of the
+Travel Besty UI uses this service. The UI's `environment.dev.ts` still points to `:4000`; change its
+`apiUrl` to `http://localhost:4010` to use this service locally. Switching `payment-service` over
+(`STORE_ENGINE_URL`) is a separate step.
 
 ## Auth (delegates to auth-service, doesn't decode JWTs locally)
 
@@ -20,6 +18,19 @@ Bearer tokens are verified against auth-service's `POST /auth/verify`
 
 - **Admin** is role-based: `activeProfile` ∈ `{ADMIN, STAFF}` grants `/admin/**`. The
   `ADMIN_USERNAMES` allowlist is kept only as a bootstrap escape hatch.
+- **Admin permissions** come from `/auth/verify`'s `permissions` list and apply to `/admin/**` by
+  request method:
+
+  | Method | Permission |
+  |---|---|
+  | `GET`, `HEAD` | `read` |
+  | `POST` (including actions such as the catalog cache refresh) | `create` |
+  | `PUT`, `PATCH` | `update` |
+  | `DELETE` | `delete` |
+
+  A missing permission gives **403**. Only admins get permissions: a `USER` is refused whatever the
+  list says. Allowlisted usernames get all four, and so does an admin when the auth-service sends no
+  list at all (an older version). An empty list grants nothing.
 - **Tenant isolation**: if `EXPECTED_CUSTOMER` is set, tokens whose `customer` claim differs are
   rejected.
 - No token on a route that needs one → **403**; a present-but-invalid token → **401** — this
@@ -205,13 +216,20 @@ fixes it upstream.
 
 ```bash
 mvn compile
-mvn test                              # Testcontainers integration tests (needs Docker)
+mvn test                              # all tests; the Testcontainers integration tests need Docker
+mvn test -Dtest=AdminPermissionSecurityTest   # admin permission rules only, no Docker
 mvn spring-boot:run                   # dev server on :4010
 mvn spring-boot:run -Dspring-boot.run.profiles=seed   # one-shot: seed categories/taxonomy/products, then exits like a normal run (Ctrl+C after "Seeded ..." logs)
 ```
 
 Tests use Testcontainers (`mongo:7`) and mock `AuthClientService` — no real auth-service needed to
 run them.
+
+## Homelab deployment
+
+**Actions → Homelab DEV → Run workflow** builds `ghcr.io/dearlavion/dearlavion-spring-store-engine-v2:homelab`
+and asks `dearlavion-homelab` to deploy it. Setup, settings and deploy order are in that repo's
+`docs/travel-besty.md`. There the username allowlist is empty, so admins come from auth roles only.
 
 ## Running locally
 
@@ -235,7 +253,7 @@ Swagger UI at `/swagger-ui/index.html`.
 |---|---|
 | `PORT` | 4010 |
 | `MONGODB_URI` | `mongodb://localhost:27017/dearlavion-spring-store-engine-v2-dev` |
-| `AUTH_SERVER_URL` | `http://localhost:8081` |
+| `AUTH_SERVER_URL` | `http://localhost:9081` |
 | `EXPECTED_CUSTOMER` | *(empty)* |
 | `ADMIN_USERNAMES` | `admin` |
 | `FRONTEND_ORIGIN` | `http://localhost:4200` (CORS) |

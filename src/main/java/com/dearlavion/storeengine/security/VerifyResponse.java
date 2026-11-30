@@ -11,4 +11,7 @@ public class VerifyResponse {
     private String userId;
     private String activeProfile;
     private String customer;
+    /** Permission keys of the user's role (read, create, update, delete, ...). Null when the
+     * auth-service is an older one that doesn't send them. */
+    private java.util.List<String> permissions;
 }
