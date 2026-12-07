@@ -62,7 +62,19 @@ public class SecurityConfig {
                                 "/exchange-rates", "/exchange-rates/**",
                                 "/store-settings", "/store-settings/**",
                                 "/kit-settings",
-                                "/stats/top-selling"
+                                "/stats/top-selling",
+                                // Master data: the option lists behind the survey and product
+                                // tagging, and the registry that says which lists exist.
+                                "/destinations", "/destinations/**",
+                                "/seasons", "/seasons/**",
+                                "/parties", "/parties/**",
+                                "/transportation-modes", "/transportation-modes/**",
+                                "/activities", "/activities/**",
+                                "/kit-categories", "/kit-categories/**",
+                                "/durations", "/durations/**",
+                                "/genders", "/genders/**",
+                                "/product-categories", "/product-categories/**",
+                                "/collections", "/collections/**"
                         ).permitAll()
                         .requestMatchers(HttpMethod.POST, "/survey/recommendations", "/newsletter/subscribe").permitAll()
                         // Admin routes need the permission for the request method (only admins hold

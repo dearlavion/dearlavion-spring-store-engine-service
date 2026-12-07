@@ -50,6 +50,12 @@ app:
   #          fires. Staging semantics, deliberately.
   catalog-cache-enabled: ${CATALOG_CACHE_ENABLED:true}
 
+  # Master data (destinations, seasons, ... and the collections registry) lives in this service's
+  # own database. true = fill any list that has NO values yet, once, at startup; lists that already
+  # have values are never touched. For a new environment such as the homelab; leave false elsewhere.
+  master-data:
+    seed-when-empty: ${MASTER_DATA_SEED_WHEN_EMPTY:false}
+
   auth-server-url: ${AUTH_SERVER_URL:http://localhost:9081}
   # Empty = tenant check disabled, matching the NestJS default.
   expected-customer: ${EXPECTED_CUSTOMER:}
