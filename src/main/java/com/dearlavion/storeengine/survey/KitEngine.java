@@ -316,6 +316,94 @@ public final class KitEngine {
         }
     }
 
+    /** A product the kit left out, and why. {@code score} is null when it was excluded before scoring. */
+    public record Skipped(String productId, String name, String category, String reason, Double score) {
+    }
+
+    /**
+     * What {@link #explain} returns: the kit, plus every product that is not in it, grouped by why.
+     *
+     * @param excluded           tagged only for other destinations, seasons or parties than the trip's
+     * @param nothingMatched     allowed on this trip but earned no points, so never recommended
+     * @param noRoom             earned points but did not fit (see each reason)
+     * @param neverRecommendable carries no tag that could ever match any trip, whatever the answers
+     */
+    public record Explanation(int targetSize, List<KitPick> kit, List<Skipped> excluded,
+                              List<Skipped> nothingMatched, List<Skipped> noRoom,
+                              List<Skipped> neverRecommendable) {
+    }
+
+    /** Which of the three hard filters ruled this product out, in words. Empty when none did. */
+    private static String exclusionReason(EngineProduct product, KitAnswers a, AxisDomains domains) {
+        List<String> why = new ArrayList<>();
+        if (multiAxisScore(product.destinations(), a.destinations(), domains.destinations()) == AXIS_MISMATCH) {
+            why.add("tagged only for destination " + product.destinations() + ", the trip is " + a.destinations());
+        }
+        if (axisScore(product.seasons(), a.season(), domains.seasons()) == AXIS_MISMATCH) {
+            why.add("tagged only for season " + product.seasons() + ", the trip is " + a.season());
+        }
+        if (axisScore(product.parties(), a.party(), domains.parties()) == AXIS_MISMATCH) {
+            why.add("tagged only for party " + product.parties() + ", the trip is " + a.party());
+        }
+        return String.join("; ", why);
+    }
+
+    /**
+     * True when nothing about the product can earn points on any trip: no activity, transport, trip
+     * length, gender or (non-baseline) kit tag, and all three axes neutral. Such a product is
+     * silently never recommended, which is usually a tagging gap rather than a decision.
+     */
+    private static boolean neverEarnsAnything(EngineProduct p, AxisDomains domains) {
+        boolean neutralAxes = (p.destinations().isEmpty() || coversEverything(p.destinations(), domains.destinations()))
+                && (p.seasons().isEmpty() || coversEverything(p.seasons(), domains.seasons()))
+                && (p.parties().isEmpty() || coversEverything(p.parties(), domains.parties()));
+        boolean noSpecificKit = p.kitCategories().stream().allMatch(BASELINE_KIT_CATEGORY::equals);
+        return neutralAxes && noSpecificKit && p.activities().isEmpty() && p.transportModes().isEmpty()
+                && p.durations().isEmpty() && p.genders().isEmpty();
+    }
+
+    /**
+     * The kit {@link #buildKit} would return, with every other product accounted for. Reads only; it
+     * runs the same scoring, so what it reports is what a real survey would do.
+     */
+    public static Explanation explain(KitAnswers answers, List<EngineProduct> products, AxisDomains domains) {
+        List<KitPick> kit = buildKit(answers, products, domains);
+        Set<String> inKit = kit.stream().map(KitPick::productId).collect(Collectors.toSet());
+        int target = targetSize(answers);
+
+        List<Skipped> excluded = new ArrayList<>();
+        List<Skipped> nothingMatched = new ArrayList<>();
+        List<Skipped> noRoom = new ArrayList<>();
+        List<Skipped> neverRecommendable = new ArrayList<>();
+
+        for (EngineProduct product : products) {
+            if (neverEarnsAnything(product, domains)) {
+                neverRecommendable.add(new Skipped(product.id(), product.name(), product.category(),
+                        "No tag can ever match a trip: add destinations, activities, kit categories or similar", null));
+            }
+            if (inKit.contains(product.id())) continue;
+
+            Scored scored = score(product, answers, domains);
+            if (scored == null) {
+                excluded.add(new Skipped(product.id(), product.name(), product.category(),
+                        exclusionReason(product, answers, domains), null));
+            } else if (scored.unmatched()) {
+                nothingMatched.add(new Skipped(product.id(), product.name(), product.category(),
+                        "Allowed on this trip but matched none of its answers, so it fits no better than any other product",
+                        scored.score()));
+            } else {
+                String why = kit.size() >= target
+                        ? "The kit is full at " + target + " items"
+                        : "Did not fit: its product category is at its limit of "
+                                + Math.max(MIN_CATEGORY_CAP, target / CATEGORY_CAP_DIVISOR)
+                                + ", or related items reached their share of the kit";
+                noRoom.add(new Skipped(product.id(), product.name(), product.category(), why, scored.score()));
+            }
+        }
+        noRoom.sort(Comparator.comparing((Skipped x) -> -x.score()));
+        return new Explanation(target, kit, excluded, nothingMatched, noRoom, neverRecommendable);
+    }
+
     /**
      * Build a ranked kit. Selection runs in tiers rather than one flat ranking: what the shopper
      * asked for fills the kit first, and merely-related items round it out without taking it over.

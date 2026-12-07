@@ -10,6 +10,7 @@ import com.dearlavion.storeengine.survey.model.KitPick;
 import com.dearlavion.storeengine.survey.model.SavedSurvey;
 import com.dearlavion.storeengine.survey.model.SurveyAnswersEmbedded;
 import com.dearlavion.storeengine.survey.request.SurveyAnswersRequest;
+import com.dearlavion.storeengine.survey.response.ExplainResponse;
 import com.dearlavion.storeengine.survey.response.RecommendationsResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -52,6 +53,14 @@ public class SurveyService {
         return best;
     }
 
+    private static KitAnswers toKitAnswers(SurveyAnswersRequest answers) {
+        return new KitAnswers(
+                answers.destinations() != null ? answers.destinations() : List.of(),
+                answers.season(), answers.party(), answers.partySize(), answers.duration(),
+                answers.activities(), answers.transportation(), answers.gender(), answers.priorityCategories()
+        );
+    }
+
     private record RunEngineResult(List<KitChecklistItem> checklist, List<Product> products) {
     }
 
@@ -62,11 +71,7 @@ public class SurveyService {
         // catalog underneath a half-built response.
         CatalogSnapshot snapshot = catalog.get();
 
-        KitAnswers kitAnswers = new KitAnswers(
-                answers.destinations() != null ? answers.destinations() : List.of(),
-                answers.season(), answers.party(), answers.partySize(), answers.duration(),
-                answers.activities(), answers.transportation(), answers.gender(), answers.priorityCategories()
-        );
+        KitAnswers kitAnswers = toKitAnswers(answers);
         List<KitPick> picks = KitEngine.buildKit(kitAnswers, snapshot.products(), snapshot.domains());
         List<Product> matchedProducts = picks.stream()
                 .map(pk -> snapshot.byId().get(pk.productId()))
@@ -94,6 +99,14 @@ public class SurveyService {
     public RecommendationsResponse recommendations(SurveyAnswersRequest answers) {
         RunEngineResult r = runEngine(answers);
         return new RecommendationsResponse(answers, r.checklist(), r.products());
+    }
+
+    /** Admin "try a trip": the kit for these answers plus every product left out, and why. Reads the
+     * cached catalog and writes nothing. */
+    public ExplainResponse explain(SurveyAnswersRequest answers) {
+        CatalogSnapshot snapshot = catalog.get();
+        KitEngine.Explanation explanation = KitEngine.explain(toKitAnswers(answers), snapshot.products(), snapshot.domains());
+        return new ExplainResponse(answers, snapshot.builtAt(), snapshot.productCount(), explanation);
     }
 
     /** Save a survey result for the logged-in user (persists answers + checklist + product ids). */

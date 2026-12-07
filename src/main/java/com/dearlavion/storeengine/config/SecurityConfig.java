@@ -81,6 +81,8 @@ public class SecurityConfig {
                         // these), so a read-only admin can look but not change anything.
                         .requestMatchers(HttpMethod.GET, "/admin/**").hasAuthority(AdminPermissions.READ)
                         .requestMatchers(HttpMethod.HEAD, "/admin/**").hasAuthority(AdminPermissions.READ)
+                        // A POST only because it takes a body: it reads the catalog and writes nothing.
+                        .requestMatchers(HttpMethod.POST, "/admin/survey/explain").hasAuthority(AdminPermissions.READ)
                         .requestMatchers(HttpMethod.POST, "/admin/**").hasAuthority(AdminPermissions.CREATE)
                         .requestMatchers(HttpMethod.DELETE, "/admin/**").hasAuthority(AdminPermissions.DELETE)
                         .requestMatchers("/admin/**").hasAuthority(AdminPermissions.UPDATE)

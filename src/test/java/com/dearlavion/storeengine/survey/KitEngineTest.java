@@ -313,4 +313,70 @@ class KitEngineTest {
         assertThat(kit.get(0).reasons()).extracting(r -> r.text())
                 .contains("Suits your transport", "Suits your trip length", "Made for your traveler type");
     }
+
+    @Test
+    void explainAccountsForEveryProductNotInTheKit() {
+        // "packed" is tagged Summer so the catalog uses two seasons: a lone Winter tag would be every season there is, which reads as neutral.
+        EngineProduct packed = product("packed", List.of("Beach"), List.of("Summer"), List.of("All"), List.of("Swimming"), List.of("Toiletry Kit"));
+        EngineProduct winterOnly = product("winter-only", List.of("Beach"), List.of("Winter"), List.of("All"), List.of(), List.of("Toiletry Kit"));
+        EngineProduct generic = product("generic", List.of("All"), List.of("All"), List.of("All"), List.of(), List.of("Laundry Kit"));
+        EngineProduct untagged = product("untagged", List.of(), List.of(), List.of(), List.of(), List.of());
+        EngineProduct elsewhere = product("elsewhere", List.of("Mountain"), List.of("All"), List.of("All"), List.of(), List.of("Weather Kit"));
+
+        KitEngine.Explanation e = KitEngine.explain(
+                answers(List.of("Beach"), "Summer", "Solo", "day", List.of("Swimming"), List.of("Toiletry Kit")),
+                List.of(packed, winterOnly, generic, untagged, elsewhere),
+                KitEngine.AxisDomains.of(List.of(packed, winterOnly, generic, untagged, elsewhere)));
+
+        assertThat(idsOf(e.kit())).containsExactly("packed");
+        assertThat(e.excluded()).extracting(KitEngine.Skipped::productId).containsExactlyInAnyOrder("winter-only", "elsewhere");
+        assertThat(e.excluded().stream().filter(x -> x.productId().equals("winter-only")).findFirst().orElseThrow().reason())
+                .contains("season").contains("Winter").contains("Summer");
+        assertThat(e.nothingMatched()).extracting(KitEngine.Skipped::productId).containsExactlyInAnyOrder("generic", "untagged");
+        assertThat(e.targetSize()).isEqualTo(10);
+    }
+
+    @Test
+    void explainFlagsProductsThatCanNeverBeRecommended() {
+        EngineProduct untagged = product("untagged", List.of(), List.of(), List.of(), List.of(), List.of());
+        EngineProduct baselineOnly = product("baseline-only", List.of("All"), List.of("All"), List.of("All"), List.of(), List.of("Essentials Kit"));
+        EngineProduct tagged = product("tagged", List.of(), List.of(), List.of(), List.of("Hiking"), List.of());
+
+        KitEngine.Explanation e = KitEngine.explain(
+                answers(List.of("Beach"), "Summer", "Solo", "day", List.of(), List.of()),
+                List.of(untagged, baselineOnly, tagged),
+                KitEngine.AxisDomains.of(List.of(untagged, baselineOnly, tagged)));
+
+        assertThat(e.neverRecommendable()).extracting(KitEngine.Skipped::productId)
+                .containsExactlyInAnyOrder("untagged", "baseline-only");
+    }
+
+    @Test
+    void explainSaysWhyAnEligibleProductWasLeftOut() {
+        // Eleven requested products in one product category: the category limit (3 for a 10-item kit) leaves the rest out.
+        List<EngineProduct> catalog = new java.util.ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            catalog.add(product("p" + i, "same-category", List.of("All"), List.of("All"), List.of("All"), List.of(), List.of("Toiletry Kit")));
+        }
+
+        KitEngine.Explanation e = KitEngine.explain(
+                answers(List.of("Beach"), "Summer", "Solo", "day", List.of(), List.of("Toiletry Kit")),
+                catalog, KitEngine.AxisDomains.of(catalog));
+
+        assertThat(e.kit()).hasSize(3);
+        assertThat(e.noRoom()).hasSize(3);
+        assertThat(e.noRoom().get(0).reason()).contains("category").contains("3");
+        assertThat(e.noRoom().get(0).score()).isNotNull();
+    }
+
+    @Test
+    void explainReturnsExactlyTheKitABuildWould() {
+        EngineProduct a = product("a", List.of("Beach"), List.of("All"), List.of("All"), List.of("Swimming"), List.of("Toiletry Kit"));
+        EngineProduct b = product("b", List.of("All"), List.of("All"), List.of("All"), List.of("Swimming"), List.of("Weather Kit"));
+        KitAnswers answers = answers(List.of("Beach"), "Summer", "Solo", "day", List.of("Swimming"), List.of("Toiletry Kit"));
+        KitEngine.AxisDomains domains = KitEngine.AxisDomains.of(List.of(a, b));
+
+        assertThat(idsOf(KitEngine.explain(answers, List.of(a, b), domains).kit()))
+                .isEqualTo(idsOf(KitEngine.buildKit(answers, List.of(a, b), domains)));
+    }
 }

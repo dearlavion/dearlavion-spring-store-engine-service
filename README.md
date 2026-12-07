@@ -53,7 +53,7 @@ permission for the method (see Auth). Swagger UI lists every route.
 | Categories | `GET /categories` | — | `/admin/categories/**` |
 | Kit settings (survey order and sections) | `GET /kit-settings` | — | `PUT /admin/kit-settings`, `/admin/kit-settings/{context}` |
 | **Master data** | `GET /destinations`, `/seasons`, `/parties`, `/transportation-modes`, `/activities`, `/kit-categories`, `/durations`, `/genders`, `/product-categories`, `/collections`, `/collections/{key}/items` | — | `/admin/{list}/**`, `/admin/collections/**` |
-| Survey | `POST /survey/recommendations` | `/surveys` (save/list/delete) | — |
+| Survey | `POST /survey/recommendations` | `/surveys` (save/list/delete) | `POST /admin/survey/explain` ("try a trip"; needs `read`, changes nothing) |
 | Cart | — | `/cart/**` | — |
 | Orders | — | `/orders/**` (place, list, cancel, payment-pending) | `/admin/orders/**` (fulfillment) |
 | Shipping details | — | `/shipping-details` | — |
@@ -118,6 +118,8 @@ point its `masterDataUrl` at this service.
   (`/kit-settings`), not master data: they say how the survey asks, the lists say what the options are.
 
 ## How the kit engine scores (KitEngine)
+
+A shorter, plain-language version with worked examples is in [docs/kit-algorithm.md](docs/kit-algorithm.md).
 
 Deterministic and hand-checkable: no randomness, no catalog-dependent weights. The same answers
 against the same catalog always produce the same kit, and you can work out any product's score with
