@@ -267,4 +267,50 @@ class KitEngineTest {
         // what the cap prevents is activity breadth alone carrying a product past a kit request.
         assertThat(idsOf(kit)).containsExactly("many-activities", "two-kits");
     }
+
+    @Test
+    void everyPickExplainsItselfAndTheReasonsAddUpToTheScore() {
+        // The explanation is only trustworthy if it is the score, not a separate story about it.
+        EngineProduct matched = new EngineProduct("matched", "matched", "category-matched",
+                List.of("Beach"), List.of("All"), List.of("Solo"), List.of("Swimming", "Hiking"),
+                List.of(), List.of(), List.of(), List.of("Toiletry Kit"), true, true);
+
+        // A second product for other destinations/parties: with only one product in the catalog,
+        // "Beach" would be every destination there is, which the engine rightly reads as neutral.
+        EngineProduct elsewhere = product("elsewhere", List.of("Mountain"), List.of("All"), List.of("Couple"),
+                List.of(), List.of("Weather Kit"));
+
+        List<KitPick> kit = KitEngine.buildKit(
+                answers(List.of("Beach"), "Summer", "Solo", "day",
+                        List.of("Swimming", "Hiking"), List.of("Toiletry Kit")),
+                List.of(matched, elsewhere));
+
+        assertThat(kit).hasSize(1);
+        KitPick pick = kit.get(0);
+        assertThat(pick.reasons()).extracting(r -> r.text()).containsExactly(
+                "Matches your destination", "Suits any season", "Matches your travel party",
+                "Matches 2 of your activities", "In a kit you picked",
+                "Popular with shoppers", "Tested by the team");
+        assertThat(pick.reasons().stream().mapToDouble(r -> r.points()).sum())
+                .isCloseTo(pick.score(), org.assertj.core.data.Offset.offset(1e-9));
+    }
+
+    @Test
+    void reasonsSumToTheScoreWhateverWasMatched() {
+        // Transport, trip length and gender boosts are the easy ones to forget to explain.
+        EngineProduct all = new EngineProduct("all", "all", "category-all",
+                List.of("All"), List.of("All"), List.of("All"), List.of("Hiking"),
+                List.of("Car"), List.of("day"), List.of("Female"), List.of("Weather Kit", "Laundry Kit"), false, false);
+
+        List<KitPick> kit = KitEngine.buildKit(
+                new KitAnswers(List.of("Beach"), "Summer", "Solo", null, "day", List.of("Hiking"), "Car", "Female",
+                        List.of("Weather Kit", "Laundry Kit")),
+                List.of(all));
+
+        assertThat(kit).hasSize(1);
+        assertThat(kit.get(0).reasons().stream().mapToDouble(r -> r.points()).sum())
+                .isCloseTo(kit.get(0).score(), org.assertj.core.data.Offset.offset(1e-9));
+        assertThat(kit.get(0).reasons()).extracting(r -> r.text())
+                .contains("Suits your transport", "Suits your trip length", "Made for your traveler type");
+    }
 }

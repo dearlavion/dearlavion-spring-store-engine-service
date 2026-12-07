@@ -82,7 +82,7 @@ public class SurveyService {
             boolean hasSizeLabel = item != null && item.getSizeLabel() != null && !item.getSizeLabel().isBlank();
             String label = hasSizeLabel ? pk.label() + " (" + item.getSizeLabel() + ")" : pk.label();
             return new KitChecklistItem(label, pk.productId(), item != null ? item.getId() : null,
-                    item != null ? item.getSizeLabel() : null);
+                    item != null ? item.getSizeLabel() : null, pk.score(), pk.reasons());
         }).toList();
 
         return new RunEngineResult(checklist, matchedProducts);

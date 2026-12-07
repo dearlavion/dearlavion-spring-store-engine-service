@@ -3,6 +3,7 @@ package com.dearlavion.storeengine.survey;
 import com.dearlavion.storeengine.survey.model.EngineProduct;
 import com.dearlavion.storeengine.survey.model.KitAnswers;
 import com.dearlavion.storeengine.survey.model.KitPick;
+import com.dearlavion.storeengine.survey.model.Reason;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -196,7 +197,18 @@ public final class KitEngine {
      * than any other, so it isn't recommended — being untagged, or tagged for something the shopper
      * didn't ask for, is not a reason to pack it.
      */
-    private record Scored(EngineProduct product, double score, boolean unmatched) {
+    private record Scored(EngineProduct product, double score, boolean unmatched, List<Reason> reasons) {
+    }
+
+    /** A reason is only worth listing if it added points. */
+    private static void addReason(List<Reason> reasons, String text, double points) {
+        if (points != 0) reasons.add(new Reason(text, points));
+    }
+
+    /** Axis reasons always appear, because even a neutral fit adds {@link #AXIS_ALL}: the points
+     * must sum to the score, and "suits any season" is the honest description of those 0.5s. */
+    private static String axisText(double axisScore, String matched, String neutral) {
+        return axisScore == AXIS_MATCH ? matched : neutral;
     }
 
     private static Scored score(EngineProduct product, KitAnswers a, AxisDomains domains) {
@@ -215,10 +227,25 @@ public final class KitEngine {
         if (product.popular()) total += 0.8;
         if (product.tested()) total += 0.5;
 
+        // Same numbers as above, written down as sentences. Built here, next to the arithmetic, so
+        // the two can't drift apart.
+        List<Reason> reasons = new ArrayList<>();
+        addReason(reasons, axisText(d, "Matches your destination", "Suits any destination"), d);
+        addReason(reasons, axisText(s, "Matches your season", "Suits any season"), s);
+        addReason(reasons, axisText(p, "Matches your travel party", "Suits any travel party"), p);
+        addReason(reasons, overlap == 1 ? "Matches 1 of your activities"
+                : "Matches " + overlap + " of your activities", activity);
+        addReason(reasons, "In a kit you picked", kitCat);
+        addReason(reasons, "Suits your transport", transport);
+        addReason(reasons, "Suits your trip length", duration);
+        addReason(reasons, "Made for your traveler type", gender);
+        if (product.popular()) addReason(reasons, "Popular with shoppers", 0.8);
+        if (product.tested()) addReason(reasons, "Tested by the team", 0.5);
+
         boolean unmatched = d == AXIS_ALL && s == AXIS_ALL && p == AXIS_ALL
                 && overlap == 0 && transport == 0 && kitCat == 0
                 && duration == 0 && gender == 0;
-        return new Scored(product, total, unmatched);
+        return new Scored(product, total, unmatched, List.copyOf(reasons));
     }
 
     private static int targetSize(KitAnswers a) {
@@ -353,7 +380,8 @@ public final class KitEngine {
         return kit.chosen().stream()
                 .sorted(Comparator.comparing((Scored x) -> requested(x.product(), picked) ? 0 : 1)
                         .thenComparing(x -> -x.score()))
-                .map(x -> new KitPick(x.product().name(), x.product().id(), x.product().category()))
+                .map(x -> new KitPick(x.product().name(), x.product().id(), x.product().category(),
+                        x.score(), x.reasons()))
                 .collect(Collectors.toList());
     }
 }
