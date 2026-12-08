@@ -83,7 +83,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.HEAD, "/admin/**").hasAuthority(AdminPermissions.READ)
                         // A POST only because it takes a body: it reads the catalog and writes nothing.
                         .requestMatchers(HttpMethod.POST, "/admin/survey/explain").hasAuthority(AdminPermissions.READ)
-                        .requestMatchers(HttpMethod.POST, "/admin/**").hasAuthority(AdminPermissions.CREATE)
                         .requestMatchers(HttpMethod.DELETE, "/admin/**").hasAuthority(AdminPermissions.DELETE)
                         .requestMatchers("/admin/**").hasAuthority(AdminPermissions.UPDATE)
                         // surveys, cart, orders, profile, shipping-details, kits — AuthGuard only in NestJS.

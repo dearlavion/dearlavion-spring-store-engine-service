@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * "Try a trip" for admins. A POST because the answers are a body, but it changes nothing, so
- * SecurityConfig gates it with the {@code read} permission rather than {@code create}.
+ * SecurityConfig gates it with the {@code BASIC_READ} permission rather than {@code BASIC_UPDATE}.
  */
 @RestController
 @RequestMapping("/admin/survey")

@@ -112,18 +112,18 @@ class MasterDataSecurityTest {
 
     @Test
     void writingFollowsTheAdminPermissionForTheMethod() throws Exception {
-        tokenFor("ADMIN", List.of("read"));
+        tokenFor("ADMIN", List.of("BASIC_READ"));
         assertThat(mvc.perform(request(HttpMethod.POST, "/admin/destinations").header("Authorization", "Bearer t"))
                 .andReturn().getResponse().getStatus()).isEqualTo(403);
 
-        tokenFor("ADMIN", List.of("create"));
+        tokenFor("ADMIN", List.of("BASIC_UPDATE"));
         assertThat(mvc.perform(request(HttpMethod.POST, "/admin/destinations").header("Authorization", "Bearer t"))
                 .andReturn().getResponse().getStatus()).isEqualTo(200);
     }
 
     @Test
     void aRegularUserCannotWrite() throws Exception {
-        tokenFor("USER", List.of("read", "create", "update", "delete"));
+        tokenFor("USER", List.of("BASIC_READ", "BASIC_UPDATE", "BASIC_DELETE"));
         assertThat(mvc.perform(request(HttpMethod.POST, "/admin/destinations").header("Authorization", "Bearer t"))
                 .andReturn().getResponse().getStatus()).isEqualTo(403);
     }

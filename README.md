@@ -25,13 +25,12 @@ Bearer tokens are verified against auth-service's `POST /auth/verify`
 
   | Method | Permission |
   |---|---|
-  | `GET`, `HEAD` | `read` |
-  | `POST` (including actions such as the catalog cache refresh) | `create` |
-  | `PUT`, `PATCH` | `update` |
-  | `DELETE` | `delete` |
+  | `GET`, `HEAD` | `BASIC_READ` |
+  | `POST` (including actions such as the catalog cache refresh), `PUT`, `PATCH` | `BASIC_UPDATE` |
+  | `DELETE` | `BASIC_DELETE` |
 
   A missing permission gives **403**. Only admins get permissions: a `USER` is refused whatever the
-  list says. Allowlisted usernames get all four, and so does an admin when the auth-service sends no
+  list says. Allowlisted usernames get all three, and so does an admin when the auth-service sends no
   list at all (an older version). An empty list grants nothing.
 - **Master data** follows the same rules: its lists are readable without a token, and changing a list
   or the collection registry needs the permission for the request method, like any other `/admin/**` route.

@@ -71,7 +71,7 @@ Requested items are listed first.
 Every picked item carries a `score` and a list of `reasons`; the reasons add up to the score.
 
 Admins can try any trip without buying anything: `POST /admin/survey/explain` with the survey answers
-(needs the `read` permission; it changes nothing). It returns the kit and every other product, grouped
+(needs the `BASIC_READ` permission; it changes nothing). It returns the kit and every other product, grouped
 by why it is not in it:
 
 | Group | Meaning |

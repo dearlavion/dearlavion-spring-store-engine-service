@@ -94,20 +94,24 @@ class AdminPermissionSecurityTest {
 
     @Test
     void fullAdminMayDoEverything() throws Exception {
-        assertThat(statuses("ann", "ADMIN", List.of("read", "create", "update", "delete")))
+        assertThat(statuses("ann", "ADMIN", List.of("BASIC_READ", "BASIC_UPDATE", "BASIC_DELETE")))
                 .containsExactly(200, 200, 200, 200, 200);
     }
 
     @Test
     void readOnlyAdminMayOnlyRead() throws Exception {
-        assertThat(statuses("ann", "STAFF", List.of("read"))).containsExactly(200, 403, 403, 403, 403);
+        assertThat(statuses("ann", "STAFF", List.of("BASIC_READ"))).containsExactly(200, 403, 403, 403, 403);
     }
 
     @Test
     void eachWritePermissionOpensOnlyItsMethods() throws Exception {
-        assertThat(statuses("ann", "ADMIN", List.of("create"))).containsExactly(403, 200, 403, 403, 403);
-        assertThat(statuses("ann", "ADMIN", List.of("update"))).containsExactly(403, 403, 200, 200, 403);
-        assertThat(statuses("ann", "ADMIN", List.of("delete"))).containsExactly(403, 403, 403, 403, 200);
+        assertThat(statuses("ann", "ADMIN", List.of("BASIC_UPDATE"))).containsExactly(403, 200, 200, 200, 403);
+        assertThat(statuses("ann", "ADMIN", List.of("BASIC_DELETE"))).containsExactly(403, 403, 403, 403, 200);
+    }
+
+    @Test
+    void theOldPermissionNamesGrantNothing() throws Exception {
+        assertThat(statuses("ann", "ADMIN", List.of("read", "create", "update", "delete"))).containsOnly(403);
     }
 
     @Test
@@ -117,7 +121,7 @@ class AdminPermissionSecurityTest {
 
     @Test
     void regularUserIsRefusedEvenWithPermissionKeys() throws Exception {
-        assertThat(statuses("bob", "USER", List.of("read", "create", "update", "delete"))).containsOnly(403);
+        assertThat(statuses("bob", "USER", List.of("BASIC_READ", "BASIC_UPDATE", "BASIC_DELETE"))).containsOnly(403);
     }
 
     @Test

@@ -30,7 +30,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
-/** "Try a trip" is a POST that only reads, so it needs the {@code read} permission, not {@code create}.
+/** "Try a trip" is a POST that only reads, so it needs the {@code BASIC_READ} permission, not {@code BASIC_UPDATE}.
  * Real security chain, stub route, no database. */
 @SpringJUnitWebConfig(ExplainSecurityTest.Config.class)
 @TestPropertySource(properties = {"app.frontend-origin=http://localhost:4200", "app.admin-usernames="})
@@ -87,18 +87,18 @@ class ExplainSecurityTest {
 
     @Test
     void aReadOnlyAdminMayTryATripButNotCreateAnythingElse() throws Exception {
-        assertThat(post("/admin/survey/explain", "STAFF", List.of("read"))).isEqualTo(200);
-        assertThat(post("/admin/other", "STAFF", List.of("read"))).isEqualTo(403);
+        assertThat(post("/admin/survey/explain", "STAFF", List.of("BASIC_READ"))).isEqualTo(200);
+        assertThat(post("/admin/other", "STAFF", List.of("BASIC_READ"))).isEqualTo(403);
     }
 
     @Test
     void anAdminWithoutReadIsRefused() throws Exception {
-        assertThat(post("/admin/survey/explain", "ADMIN", List.of("create", "update", "delete"))).isEqualTo(403);
+        assertThat(post("/admin/survey/explain", "ADMIN", List.of("BASIC_UPDATE", "BASIC_DELETE"))).isEqualTo(403);
     }
 
     @Test
     void aRegularUserIsRefused() throws Exception {
-        assertThat(post("/admin/survey/explain", "USER", List.of("read"))).isEqualTo(403);
+        assertThat(post("/admin/survey/explain", "USER", List.of("BASIC_READ"))).isEqualTo(403);
     }
 
     @Test
