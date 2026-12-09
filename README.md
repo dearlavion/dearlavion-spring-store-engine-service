@@ -18,8 +18,8 @@ Bearer tokens are verified against auth-service's `POST /auth/verify`
 (`AuthClientService` + `AuthenticationFilter`), which returns
 `{ valid, username, email, userId, activeProfile, customer }`.
 
-- **Admin** is role-based: `activeProfile` ∈ `{ADMIN, STAFF}` grants `/admin/**`. The
-  `ADMIN_USERNAMES` allowlist is kept only as a bootstrap escape hatch.
+- **Admin** is role-based: `activeProfile` ∈ `{ADMIN, STAFF}` grants `/admin/**`. A
+  username never grants admin by itself.
 - **Admin permissions** come from `/auth/verify`'s `permissions` list and apply to `/admin/**` by
   request method:
 
@@ -286,7 +286,7 @@ auth service or existing database is used.
 
 **Actions → Homelab DEV → Run workflow** builds `ghcr.io/dearlavion/dearlavion-spring-store-engine-service:homelab`
 and asks `dearlavion-homelab` to deploy it. Setup, settings and deploy order are in that repo's
-`docs/travel-besty.md`. There the username allowlist is empty, so admins come from auth roles only, and
+`docs/travel-besty.md`. Admins come from auth roles only, and
 the master data lists need `MASTER_DATA_SEED_WHEN_EMPTY=true` on the first deploy against a new database.
 
 ## Running locally
@@ -311,7 +311,6 @@ Swagger UI at `/swagger-ui/index.html`.
 | `MONGODB_URI` | **required** | No default |
 | `AUTH_SERVER_URL` | `http://localhost:9081` | Where `/auth/verify` is called |
 | `EXPECTED_CUSTOMER` | *(empty)* | Reject tokens from other tenants; empty = no check |
-| `ADMIN_USERNAMES` | `admin` | Bootstrap allowlist: these usernames are admins whatever their role |
 | `FRONTEND_ORIGIN` | `http://localhost:4200` | CORS |
 | `CATALOG_CACHE_ENABLED` | `true` | Keep the active catalog in memory for surveys; refresh with `POST /admin/catalog/refresh` |
 | `MASTER_DATA_SEED_WHEN_EMPTY` | `true` | Fill master data lists that have no values (see above); `false` turns it off |

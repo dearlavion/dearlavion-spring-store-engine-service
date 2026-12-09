@@ -7,7 +7,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
@@ -18,10 +17,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Populates the SecurityContext from a Bearer token, delegating verification to auth-service.
@@ -36,9 +33,8 @@ import java.util.stream.Collectors;
  *       on an otherwise-public route. This matches resolveUser() throwing UnauthorizedException
  *       unconditionally on a bad token, regardless of which guard called it.</li>
  *   <li>Valid token → SecurityContext gets an {@link AuthenticatedUser} principal, always with
- *       ROLE_USER, plus ROLE_ADMIN when role ∈ {ADMIN,STAFF} OR username is in the
- *       ADMIN_USERNAMES allowlist (AdminGuard's OR logic — the allowlist is a bootstrap escape
- *       hatch, not the primary signal). Admins also get a PERM_* authority per permission, which
+ *       ROLE_USER, plus ROLE_ADMIN when role ∈ {ADMIN,STAFF}; the username never grants admin.
+ *       Admins also get a PERM_* authority per permission, which
  *       {@link com.dearlavion.storeengine.config.SecurityConfig} requires per request method.</li>
  * </ul>
  */
@@ -50,9 +46,6 @@ public class AuthenticationFilter extends OncePerRequestFilter {
 
     private final AuthClientService authClient;
     private final ObjectMapper objectMapper;
-
-    @Value("${app.admin-usernames:admin}")
-    private String adminUsernamesRaw;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -85,14 +78,13 @@ public class AuthenticationFilter extends OncePerRequestFilter {
                 verification.getCustomer()
         );
 
-        boolean allowlisted = adminUsernames().contains(user.username());
-        boolean isAdmin = (user.role() != null && ADMIN_ROLES.contains(user.role())) || allowlisted;
+        boolean isAdmin = user.role() != null && ADMIN_ROLES.contains(user.role());
 
         List<GrantedAuthority> authorities = new ArrayList<>();
         authorities.add(new SimpleGrantedAuthority("ROLE_USER"));
         if (isAdmin) {
             authorities.add(new SimpleGrantedAuthority("ROLE_ADMIN"));
-            adminAuthorities(verification.getPermissions(), allowlisted)
+            adminAuthorities(verification.getPermissions())
                     .forEach(permission -> authorities.add(new SimpleGrantedAuthority(permission)));
         }
 
@@ -102,20 +94,13 @@ public class AuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    /** What an admin may do. The allowlist (bootstrap escape hatch) and an auth-service too old to
-     * send permissions both mean everything; otherwise exactly what auth-service lists. */
-    private static List<String> adminAuthorities(List<String> granted, boolean allowlisted) {
-        if (allowlisted || granted == null) return AdminPermissions.ALL;
+    /** What an admin may do. An auth-service too old to send permissions means everything;
+     * otherwise exactly what auth-service lists. */
+    private static List<String> adminAuthorities(List<String> granted) {
+        if (granted == null) return AdminPermissions.ALL;
         return AdminPermissions.ALL.stream()
                 .filter(authority -> granted.contains(authority.substring("PERM_".length())))
                 .toList();
-    }
-
-    private Set<String> adminUsernames() {
-        return Arrays.stream(adminUsernamesRaw.split(","))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .collect(Collectors.toSet());
     }
 
     /**

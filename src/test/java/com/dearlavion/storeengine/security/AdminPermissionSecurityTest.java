@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /** The real security chain (SecurityConfig + AuthenticationFilter) in front of a stub admin route,
  * with auth-service mocked. Needs no database, so no Docker. */
 @SpringJUnitWebConfig(AdminPermissionSecurityTest.Config.class)
-@TestPropertySource(properties = {"app.frontend-origin=http://localhost:4200", "app.admin-usernames=boot"})
+@TestPropertySource(properties = {"app.frontend-origin=http://localhost:4200"})
 class AdminPermissionSecurityTest {
 
     @Configuration
@@ -131,7 +131,7 @@ class AdminPermissionSecurityTest {
     }
 
     @Test
-    void allowlistedUsernameMayDoEverything() throws Exception {
-        assertThat(statuses("boot", "USER", List.of())).containsOnly(200);
+    void usernameNeverGrantsAdmin() throws Exception {
+        assertThat(statuses("admin", "USER", List.of("BASIC_READ", "BASIC_UPDATE", "BASIC_DELETE"))).containsOnly(403);
     }
 }

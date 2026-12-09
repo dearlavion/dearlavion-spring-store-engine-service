@@ -59,7 +59,6 @@ app:
   auth-server-url: ${AUTH_SERVER_URL:http://localhost:9081}
   # Empty = tenant check disabled, matching the NestJS default.
   expected-customer: ${EXPECTED_CUSTOMER:}
-  admin-usernames: ${ADMIN_USERNAMES:admin}
   frontend-origin: ${FRONTEND_ORIGIN:http://localhost:4200}
   # dearlavion-notification-service — sends the newsletter "thanks for subscribing" email.
   notification-service-url: ${NOTIFICATION_SERVICE_URL:http://localhost:8083}

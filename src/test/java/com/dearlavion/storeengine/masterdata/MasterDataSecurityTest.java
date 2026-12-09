@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * survey page loads before anyone logs in), and writing needs the admin permission for the method.
  */
 @SpringJUnitWebConfig(MasterDataSecurityTest.Config.class)
-@TestPropertySource(properties = {"app.frontend-origin=http://localhost:4200", "app.admin-usernames="})
+@TestPropertySource(properties = {"app.frontend-origin=http://localhost:4200"})
 class MasterDataSecurityTest {
 
     private static final List<String> PUBLIC_READS = List.of(

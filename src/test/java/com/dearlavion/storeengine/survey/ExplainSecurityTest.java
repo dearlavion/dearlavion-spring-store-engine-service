@@ -33,7 +33,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /** "Try a trip" is a POST that only reads, so it needs the {@code BASIC_READ} permission, not {@code BASIC_UPDATE}.
  * Real security chain, stub route, no database. */
 @SpringJUnitWebConfig(ExplainSecurityTest.Config.class)
-@TestPropertySource(properties = {"app.frontend-origin=http://localhost:4200", "app.admin-usernames="})
+@TestPropertySource(properties = {"app.frontend-origin=http://localhost:4200"})
 class ExplainSecurityTest {
 
     @Configuration
