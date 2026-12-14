@@ -31,7 +31,11 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 /** "Try a trip" is a POST that only reads, so it needs the {@code BASIC_READ} permission, not {@code BASIC_UPDATE}.
- * Real security chain, stub route, no database. */
+ * Real security chain, stub route, no database.
+ *
+ * <p>No active profile, so the real tenant check runs on every request; {@code post} gives a
+ * matching "store-a" tenant on both sides since tenant isolation itself is covered separately
+ * ({@code TenantIsolationSecurityTest}, F-03/R-03). */
 @SpringJUnitWebConfig(ExplainSecurityTest.Config.class)
 @TestPropertySource(properties = {"app.frontend-origin=http://localhost:4200"})
 class ExplainSecurityTest {
@@ -79,8 +83,9 @@ class ExplainSecurityTest {
         response.setUsername("ann");
         response.setActiveProfile(role);
         response.setPermissions(permissions);
+        response.setCustomer("store-a");
         when(authClient.verify(anyString())).thenReturn(response);
-        when(authClient.expectedCustomer()).thenReturn("");
+        when(authClient.expectedCustomer()).thenReturn("store-a");
         return mvc.perform(request(HttpMethod.POST, path).header("Authorization", "Bearer t"))
                 .andReturn().getResponse().getStatus();
     }

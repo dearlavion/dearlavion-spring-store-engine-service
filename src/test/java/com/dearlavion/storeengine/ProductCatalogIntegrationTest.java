@@ -15,6 +15,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.MongoDBContainer;
@@ -34,8 +35,13 @@ import static org.mockito.Mockito.when;
  * store.integration.spec.ts overrides AuthClientService — any bearer token verifies as a fixed
  * admin identity, so this proves the actual CRUD/aggregation/security-matcher behavior without
  * depending on a real, shared auth-service-v2 instance.
+ *
+ * <p>Runs under the "test" profile so {@link com.dearlavion.storeengine.security.TenantGuard}
+ * bypasses tenant enforcement here (app.expected-customer stays blank) — this test is not about
+ * tenant isolation, that's {@code TenantIsolationSecurityTest} (F-03/R-03).
  */
 @Testcontainers
+@ActiveProfiles("test")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ProductCatalogIntegrationTest {
 

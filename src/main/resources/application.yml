@@ -57,7 +57,17 @@ app:
     seed-when-empty: ${MASTER_DATA_SEED_WHEN_EMPTY:false}
 
   auth-server-url: ${AUTH_SERVER_URL:http://localhost:9081}
-  # Empty = tenant check disabled, matching the NestJS default.
+  # Must name this store's tenant so AuthenticationFilter can reject every other tenant's token.
+  # Blank is only legitimate under the "mock" or "test" profiles (see TenantGuard) —
+  # TenantGuardStartupValidator fails startup if it's blank anywhere else, because a blank value
+  # used to silently disable tenant isolation and accept any tenant's token, including a
+  # foreign-tenant ADMIN (F-03/R-03).
+  #
+  # "mock" (-Dspring-boot.run.profiles=mock / SPRING_PROFILES_ACTIVE=mock) is a local-sandbox
+  # profile with no application-mock.yml of its own: today its only effect anywhere in this
+  # service is disabling tenant isolation, via TenantGuard. Do not set it on a real deploy — it
+  # silently turns the tenant check off with no other visible sign. "test" is the equivalent for
+  # the test suite (set by @ActiveProfiles, never shipped).
   expected-customer: ${EXPECTED_CUSTOMER:}
   frontend-origin: ${FRONTEND_ORIGIN:http://localhost:4200}
   # dearlavion-notification-service — sends the newsletter "thanks for subscribing" email.

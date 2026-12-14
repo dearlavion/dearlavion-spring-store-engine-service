@@ -19,7 +19,9 @@ public class AuthClientService {
     @Value("${app.auth-server-url}")
     private String authServerUrl;
 
-    /** Tokens whose `customer` claim differs from this are rejected (tenant isolation). Empty = disabled. */
+    /** Tokens whose `customer` claim differs from this are rejected (tenant isolation). Blank is
+     * only legitimate under the "mock"/"test" profiles ({@link TenantGuard}); otherwise
+     * {@link TenantGuardStartupValidator} refuses to let the app start (F-03/R-03). */
     @Value("${app.expected-customer:}")
     private String expectedCustomer;
 

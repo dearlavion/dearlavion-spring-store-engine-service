@@ -73,6 +73,16 @@ jobs:
       # is found there, so it is not built again. Needs a token that can run workflows there
       # (fine-grained PAT, repo dearlavion-homelab, permission Actions: read and write), and the secret
       # DEARLAVION_BUILD_KEY, the same value as in the homelab repo.
+      #
+      # This store's tenant id (-> EXPECTED_CUSTOMER in the deployed container, application.yml,
+      # required by TenantGuardStartupValidator outside the mock/test profiles, F-03/R-03) does
+      # NOT belong in this dispatch: homelab-deploy-apps.yml's workflow_dispatch.inputs are fixed
+      # (include_versions, package, ui, service, source_ref, deploy_mode, vm_target, build_key) —
+      # adding an unknown input makes the dispatch API 422. The homelab repo already has the right
+      # place for this: its deploy job's toolbox container env (STORE_MONGODB_URI,
+      # STORE_INTERNAL_API_KEY, forwarded via -e). The homelab repo (out of scope here) needs a
+      # STORE_EXPECTED_CUSTOMER secret added to that same env block and -e list — purely additive,
+      # nothing to sequence with this file.
       - name: Trigger the homelab deploy
         env:
           GH_TOKEN: ${{ secrets.HOMELAB_DISPATCH_TOKEN }}

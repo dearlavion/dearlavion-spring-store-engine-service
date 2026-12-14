@@ -72,12 +72,35 @@ jobs:
       # ----------------------------
       # Deploy on DEV server via Ansible
       # ----------------------------
+      # expected_customer (-> EXPECTED_CUSTOMER in the deployed container, application.yml) is
+      # this store's tenant id, required by TenantGuardStartupValidator outside the mock/test
+      # profiles (F-03/R-03). Set the EXPECTED_CUSTOMER secret in this repo's Settings > Secrets
+      # for the dev environment. The Ansible playbook (dearlavion-projects, out of scope here)
+      # does not consume this extra-var yet — an unused extra-var is harmless, so passing it now
+      # is safe to merge ahead of the playbook change; the guard below just makes sure the secret
+      # itself isn't silently empty before we get there.
       - name: Deploy Store Engine v2
         working-directory: dearlavion-projects/ansible
+        env:
+          GHCR_PAT: ${{ secrets.DEARLAVION_PAT }}
+          EXPECTED_CUSTOMER: ${{ secrets.EXPECTED_CUSTOMER }}
         run: |
+          # -z alone passes a whitespace-only secret through; Java's String.isBlank() (the check
+          # TenantGuardStartupValidator actually uses, F-03/R-03) would then still reject it and
+          # crash-loop the container — strip whitespace first so this guard agrees with isBlank().
+          if [ -z "${EXPECTED_CUSTOMER//[[:space:]]/}" ]; then
+            echo "::error::Secret EXPECTED_CUSTOMER is not set (or whitespace-only). The deployed container would start with app.expected-customer blank, and TenantGuardStartupValidator (F-03/R-03) crash-loops it outside the mock/test profiles — failing here instead of reporting a green deploy that then crash-loops."
+            exit 1
+          fi
           export PATH=$HOME/.local/bin:$PATH
           ansible-playbook \
             playbook/site.yml \
             -i inventory/hosts.ini \
-            -e "target=travelbesty-store-engine env=dev ssh_user=baish ssh_host=157.173.97.37 use_registry=true ghcr_pat=${{ secrets.DEARLAVION_PAT }}" \
+            -e target=travelbesty-store-engine \
+            -e env=dev \
+            -e ssh_user=baish \
+            -e ssh_host=157.173.97.37 \
+            -e use_registry=true \
+            -e ghcr_pat="$GHCR_PAT" \
+            -e expected_customer="$EXPECTED_CUSTOMER" \
             --ssh-extra-args="-o StrictHostKeyChecking=no"
