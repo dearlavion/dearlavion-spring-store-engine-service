@@ -29,7 +29,13 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 /** The real security chain (SecurityConfig + AuthenticationFilter) in front of a stub admin route,
- * with auth-service mocked. Needs no database, so no Docker. */
+ * with auth-service mocked. Needs no database, so no Docker.
+ *
+ * <p>No active profile, so the real tenant check in {@link AuthenticationFilter} runs on every
+ * request here (not the {@link TenantGuard} bypass) — every fixture below carries a matching
+ * "store-a" tenant on both sides so the permission matrix, which is what this class tests, isn't
+ * confused with tenant isolation itself, covered separately by {@code TenantIsolationSecurityTest}
+ * (F-03/R-03). */
 @SpringJUnitWebConfig(AdminPermissionSecurityTest.Config.class)
 @TestPropertySource(properties = {"app.frontend-origin=http://localhost:4200"})
 class AdminPermissionSecurityTest {
@@ -81,8 +87,9 @@ class AdminPermissionSecurityTest {
         response.setUsername(username);
         response.setActiveProfile(role);
         response.setPermissions(permissions);
+        response.setCustomer("store-a");
         when(authClient.verify(anyString())).thenReturn(response);
-        when(authClient.expectedCustomer()).thenReturn("");
+        when(authClient.expectedCustomer()).thenReturn("store-a");
 
         List<Integer> result = new ArrayList<>();
         for (HttpMethod method : METHODS) {

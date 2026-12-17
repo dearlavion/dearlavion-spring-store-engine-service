@@ -34,8 +34,8 @@ Bearer tokens are verified against auth-service's `POST /auth/verify`
   list at all (an older version). An empty list grants nothing.
 - **Master data** follows the same rules: its lists are readable without a token, and changing a list
   or the collection registry needs the permission for the request method, like any other `/admin/**` route.
-- **Tenant isolation**: if `EXPECTED_CUSTOMER` is set, tokens whose `customer` claim differs are
-  rejected.
+- **Tenant isolation**: tokens whose `customer` claim differs from `EXPECTED_CUSTOMER` are rejected.
+  Required outside the `mock`/`test` profiles — startup fails if it's blank there (F-03/R-03).
 - No token on a route that needs one → **403**; a present-but-invalid token → **401** — this
   distinction is easy to get backwards in a fresh Spring Security filter chain and is covered by
   integration tests.
@@ -298,8 +298,11 @@ write to: starting the service creates the master data registry, indexes and the
 ```bash
 export MONGODB_URI='mongodb://localhost:27017/dearlavion-store-dev'
 export AUTH_SERVER_URL=http://localhost:9081
-mvn spring-boot:run
+mvn spring-boot:run -Dspring-boot.run.profiles=mock   # local sandbox: tenant isolation off (F-03/R-03)
 ```
+
+Outside the `mock` profile, also export `EXPECTED_CUSTOMER=<this store's tenant id>` — startup fails
+without it (see Configuration below).
 
 Swagger UI at `/swagger-ui/index.html`.
 
@@ -310,7 +313,7 @@ Swagger UI at `/swagger-ui/index.html`.
 | `PORT` | `4010` | |
 | `MONGODB_URI` | **required** | No default |
 | `AUTH_SERVER_URL` | `http://localhost:9081` | Where `/auth/verify` is called |
-| `EXPECTED_CUSTOMER` | *(empty)* | Reject tokens from other tenants; empty = no check |
+| `EXPECTED_CUSTOMER` | **required** outside `mock`/`test` | Reject tokens from other tenants; blank fails startup outside the `mock`/`test` profiles (F-03/R-03) |
 | `FRONTEND_ORIGIN` | `http://localhost:4200` | CORS |
 | `CATALOG_CACHE_ENABLED` | `true` | Keep the active catalog in memory for surveys; refresh with `POST /admin/catalog/refresh` |
 | `MASTER_DATA_SEED_WHEN_EMPTY` | `true` | Fill master data lists that have no values (see above); `false` turns it off |

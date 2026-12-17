@@ -35,6 +35,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * The master-data routes behind the real security chain, with stub controllers standing in for the
  * real ones. No database, so no Docker. What it pins: every list is readable without a token (the
  * survey page loads before anyone logs in), and writing needs the admin permission for the method.
+ *
+ * <p>No active profile, so the real tenant check runs on every request; {@code tokenFor} gives a
+ * matching "store-a" tenant on both sides since tenant isolation itself is covered separately
+ * ({@code TenantIsolationSecurityTest}, F-03/R-03).
  */
 @SpringJUnitWebConfig(MasterDataSecurityTest.Config.class)
 @TestPropertySource(properties = {"app.frontend-origin=http://localhost:4200"})
@@ -90,8 +94,9 @@ class MasterDataSecurityTest {
         response.setUsername("ann");
         response.setActiveProfile(role);
         response.setPermissions(permissions);
+        response.setCustomer("store-a");
         when(authClient.verify(anyString())).thenReturn(response);
-        when(authClient.expectedCustomer()).thenReturn("");
+        when(authClient.expectedCustomer()).thenReturn("store-a");
     }
 
     @Test
